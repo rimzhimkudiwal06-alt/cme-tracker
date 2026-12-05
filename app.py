@@ -133,6 +133,7 @@
 #         st.warning(f"**Missing Fields ({len(missing_fields)}):** {', '.join(missing_fields)}")
 #     else:
 #         st.success("**Complete Record:** No missing fields (`NaN`) for this event!")
+                                              #FOR ENHANCED PART
 import streamlit as st
 import pandas as pd
 import numpy as np
@@ -142,9 +143,9 @@ import io
 # 1. Page Configuration
 st.set_page_config(page_title="DONKI + CDAW CME Catalogue", layout="wide")
 st.title("☀️ NASA DONKI + CDAW CME Catalogue")
-st.markdown("Interactive search, cross-catalogue matching (±2h window), and storm cards (Days 5–6 Enhanced).")
+st.markdown("Interactive search, cross-catalogue matching (±2h window), and storm cards (Days 5–6 enhanced+advanced).")
 
-# 2. Load DONKI CSV and Compute Completeness Score
+# 2. Loading DONKI CSV and Compute Completeness Score
 @st.cache_data
 def load_donki_data():
     df = pd.read_csv("donki_cme_catalogue.csv")
@@ -169,7 +170,7 @@ def load_donki_data():
     df["completeness_score"] = df[score_cols].notna().mean(axis=1) * 100
     return df
 
-# 3. Fetch & Parse CDAW SOHO/LASCO Text Catalogue (Cached locally for 24h)
+# 3. Fetching & Parsing CDAW SOHO/LASCO Text Catalogue (Cached locally for 24h)
 @st.cache_data(ttl=86400)
 def load_cdaw_data():
     """
@@ -208,7 +209,7 @@ def load_cdaw_data():
 df_donki = load_donki_data()
 df_cdaw, cdaw_error = load_cdaw_data()
 
-# 4. Match DONKI to Closest CDAW Event Within ±2 Hours
+# 4. Matching DONKI to Closest CDAW Event Within ±2 Hours(my chosen range for matching)
 if not df_cdaw.empty:
     df_sorted = df_donki.sort_values("start time (UTC)").reset_index(drop=True)
     df = pd.merge_asof(
@@ -249,7 +250,7 @@ ALL_HALO_OPTIONS = ["Full Halo (>=360°)", "Partial Halo (120°–359°)", "Norm
 selected_halos = st.sidebar.multiselect("Halo Status:", options=ALL_HALO_OPTIONS, default=ALL_HALO_OPTIONS)
 only_cdaw_matched = st.sidebar.checkbox("Only show events matched in CDAW (±2h)", value=False)
 
-# Apply Filters
+# Applying Filters
 filtered_df = df.copy()
 if id_query:
     filtered_df = filtered_df[filtered_df["event ID"].str.contains(id_query.strip(), case=False, na=False)]
@@ -325,3 +326,96 @@ with st.container(border=True):
             f"({row['time_diff_min']:+.0f} min from DONKI onset) | "
             f"CDAW Speed: **{row['cdaw_speed']} km/s** | CDAW Full Width: **{row['cdaw_width']}°** | CPA: **{row['cdaw_cpa']}°**"
         )
+                                              # FOR ADVANCED PART
+        st.divider()
+
+# 8. Advanced Feature: Find Similar Storms (Speed, Angular Width & Source Location)
+st.subheader("🧭 Find Similar Storms (Physical Analogues)")
+st.markdown(
+    "Ranks other CMEs in the catalogue by normalized physical similarity to the selected storm across "
+    "**speed**, **full angular width**, and **heliographic source location** (great-circle separation)."
+)
+
+def angular_separation_deg(lat1, lon1, lat2, lon2):
+    """Computes great-circle angular distance (in degrees) between two heliographic coordinates."""
+    if pd.isna(lat1) or pd.isna(lon1) or pd.isna(lat2) or pd.isna(lon2):
+        return np.nan
+    phi1, phi2 = np.radians(lat1), np.radians(lat2)
+    dphi = np.radians(lat2 - lat1)
+    dlambda = np.radians(lon2 - lon1)
+    a = np.sin(dphi / 2.0) ** 2 + np.cos(phi1) * np.cos(phi2) * np.sin(dlambda / 2.0) ** 2
+    return np.degrees(2.0 * np.arcsin(np.minimum(1.0, np.sqrt(a))))
+
+def find_similar_storms(target_row, catalogue_df, top_n=5):
+    """Finds the top_n closest CMEs using normalized RMS distance across available physical features."""
+    candidates = catalogue_df[catalogue_df["event ID"] != target_row["event ID"]].copy()
+    results = []
+
+    for _, cand in candidates.iterrows():
+        sq_diffs = []
+        used_features = []
+
+        # 1. Normalized speed difference (scale = 500 km/s)
+        if pd.notna(target_row["speed"]) and pd.notna(cand["speed"]):
+            sq_diffs.append(((cand["speed"] - target_row["speed"]) / 500.0) ** 2)
+            used_features.append("Speed")
+
+        # 2. Normalized full angular width difference (scale = 90 deg)
+        if pd.notna(target_row["angular_width"]) and pd.notna(cand["angular_width"]):
+            sq_diffs.append(((cand["angular_width"] - target_row["angular_width"]) / 90.0) ** 2)
+            used_features.append("Width")
+
+        # 3. Normalized heliographic source separation (scale = 45 deg)
+        sep_deg = angular_separation_deg(
+            target_row["latitude"], target_row["longitude"],
+            cand["latitude"], cand["longitude"]
+        )
+        if pd.notna(sep_deg):
+            sq_diffs.append((sep_deg / 45.0) ** 2)
+            used_features.append("Location")
+
+        if not sq_diffs:
+            continue
+
+        rms_dist = np.sqrt(np.mean(sq_diffs))
+        similarity_pct = 100.0 / (1.0 + rms_dist)
+
+        results.append({
+            "Similarity": round(similarity_pct, 1),
+            "Event ID": cand["event ID"],
+            "Start Time (UTC)": cand["start time (UTC)"],
+            "Speed (km/s)": cand["speed"],
+            "Full Width (deg)": cand["angular_width"],
+            "Lat (deg)": cand["latitude"],
+            "Lon (deg)": cand["longitude"],
+            "Source Sep (deg)": round(sep_deg, 1) if pd.notna(sep_deg) else np.nan,
+            "Matched Features": ", ".join(used_features),
+        })
+
+    if not results:
+        return pd.DataFrame()
+
+    return (
+        pd.DataFrame(results)
+        .sort_values(by=["Similarity", "Start Time (UTC)"], ascending=[False, False])
+        .head(top_n)
+        .reset_index(drop=True)
+    )
+
+top_k = st.slider("Number of similar storms to display:", min_value=3, max_value=15, value=5)
+similar_df = find_similar_storms(row, df, top_n=top_k)
+
+if similar_df.empty:
+    st.warning("The selected storm has no numeric speed, width, or location fields to compare against other events.")
+else:
+    st.dataframe(
+        similar_df.style.format({
+            "Similarity": "{:.1f}%",
+            "Speed (km/s)": "{:.0f}",
+            "Full Width (deg)": "{:.0f}",
+            "Lat (deg)": "{:.0f}",
+            "Lon (deg)": "{:.0f}",
+            "Source Sep (deg)": "{:.1f}",
+        }, na_rep="NaN"),
+        use_container_width=True
+    )
