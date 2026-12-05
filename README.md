@@ -22,12 +22,12 @@ A Python data pipeline and interactive Streamlit web catalogue for tracking, fil
 
 1. **Clone the repository:**
    Bash in terminal->
-   git clone [https://github.com/rimzhimkudiwal06-alt/cme-tracker.git](https://github.com/rimzhimkudiwal06-alt/cme-tracker.git)
+   git clone [https://github.com/rimzhimkudiwal06-alt/cme-tracker.git](https://github.com/rimzhimkudiwal06-alt/cme-tracker.git.
    cd cme-tracker
-2. **Install required Python libraries:**
+3. **Install required Python libraries:**
    Bash in terminal->
    pip install pandas requests numpy streamlit python-dotenv
-3. **Set up your NASA API key:**
+4. **Set up your NASA API key:**
    Register for a free API key at api.nasa.gov.
 
    Create a .env file in the root cme-tracker directory and add your key:
