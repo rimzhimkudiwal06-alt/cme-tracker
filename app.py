@@ -281,7 +281,7 @@ st.dataframe(filtered_df, use_container_width=True)
 st.divider()
 
 # 7. Visual Storm Card & Cross-Catalogue Comparison
-st.subheader("🪪 Storm Card & Cross-Catalogue Comparison")
+st.subheader("🀧 Storm Card & Cross-Catalogue Comparison")
 
 adopted_id = "2024-05-01T06:36:00-CME-001"
 event_list = df["event ID"].tolist()
@@ -293,7 +293,7 @@ row = df[df["event ID"] == selected_id].iloc[0]
 with st.container(border=True):
     header_col, score_col = st.columns([3, 1])
     with header_col:
-        st.markdown(f"### 🌪️ `{row['event ID']}`")
+        st.markdown(f"### ✨ `{row['event ID']}`")
         st.caption(f"Onset Time (DONKI UTC): **{row['start time (UTC)']}** | Classification: **{row['halo_status']}**")
     with score_col:
         score = int(row["completeness_score"])
@@ -330,7 +330,7 @@ with st.container(border=True):
         st.divider()
 
 # 8. Advanced Feature: Find Similar Storms (Speed, Angular Width & Source Location)
-st.subheader("🧭 Find Similar Storms (Physical Analogues)")
+st.subheader("👀 Find Similar Storms (Physical Analogues)")
 st.markdown(
     "Ranks other CMEs in the catalogue by normalized physical similarity to the selected storm across "
     "**speed**, **full angular width**, and **heliographic source location** (great-circle separation)."
