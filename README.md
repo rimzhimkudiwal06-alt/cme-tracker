@@ -14,6 +14,7 @@ A Python data pipeline and interactive Streamlit web catalogue for tracking, fil
 * `pipeline.ipynb` — Fetches CME and analysis records from NASA's `/DONKI/CME` and `/DONKI/CMEAnalysis` endpoints, deduplicates multiple analyses using `isMostAccurate`, saves a cleaned dataset (`donki_cme_catalogue.csv`), and supports multi-month chunked fetching and local SQLite storage.
 * `donki_cme_catalogue.csv` — Cleaned CME catalogue exported from `pipeline.ipynb`.
 * `app.py` — Interactive Streamlit application for exploring the CME catalogue, featuring Event ID search, date-range and kinematic sliders, explicit `NaN` handling, halo classification, cross-catalogue matching with CDAW SOHO/LASCO (±2-hour window), visual storm cards with data-completeness scores, and a physical similarity finder.
+* `audit.ipynb` —Data Quality Audit analyzing the full **2024** calendar year of DONKI CMEs (`2024-01-01` to `2024-12-31`), including missingness percentages, multi-bin speed and angular-width histograms (`10`, `30`, and `50` bins), halo CME prevalence, a 1:1 DONKI vs. CDAW speed scatter comparison, a 1996–present monthly CDAW solar-cycle time series, and a structured 5-part findings report.
 * `.gitignore` — Excludes sensitive credentials (`.env`), notebook checkpoints, and local binary SQLite databases (`*.db`).
 
 ---
@@ -44,13 +45,11 @@ Run all cells sequentially from top to bottom to query NASA DONKI, deduplicate r
 
 2. Launch the Interactive CME Catalogue (app.py)
 
-   1)) Open a terminal in the cme-tracker folder and run:
+* Open a terminal in the cme-tracker folder and run:
    ```bash
    python -m streamlit run app.py
 
-  2)) Open the local URL shown in the terminal (typically http://localhost:8501) to filter events, inspect individual storm  cards, compare DONKI vs. CDAW measurements, and find physically similar CMEs.
-
- ->>**Classification & Matching Methodology**
-   1. Deduplication: When a single CME has multiple /DONKI/CMEAnalysis entries, the record flagged with isMostAccurate == True is retained.
-   2. Halo CME Rule: Full Halo = full angular width $\ge 360^\circ$ (half-angle >= 180°), Partial Halo = $120^\circ\text{–}359^\circ$, Normal = $< 120^\circ$, and Unknown = missing (NaN) angular width.
-   3. Cross-Catalogue Matching: Each DONKI event is matched to the nearest CDAW SOHO/LASCO C2 first-appearance record within a $\pm 2\text{-hour}$ tolerance window.
+* Open the local URL shown in the terminal (typically http://localhost:8501) to filter events, inspect individual storm  cards, compare DONKI vs. CDAW measurements, and find physically similar CMEs.
+* Run the Data Quality Audit (audit.ipynb)
+Open audit.ipynb in VS Code or Jupyter Notebook.
+ Run all cells from top to bottom to reproduce the 2024 missingness analysis, multi-bin speed and angular-width histograms, halo CME counts, DONKI–CDAW 1:1 speed scatter plot, 1996–present solar-cycle plot, and audit report.
