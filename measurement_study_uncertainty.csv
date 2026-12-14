@@ -1,0 +1,5 @@
+CME Event,Mean Speed (km/s),Repeat Std Dev σ_repeat (km/s),Single-Fit Slope Err σ_fit (km/s),Larger Estimate,Ratio (σ_fit / σ_repeat)
+2024-05-01T06:36:00-CME-001,797.4,7.8,42.8,σ_fit (Single Fit),5.51
+2024-05-04T16:36:00-CME-001,253.3,8.6,47.8,σ_fit (Single Fit),5.57
+2024-05-05T17:00:00-CME-001,687.7,25.0,47.3,σ_fit (Single Fit),1.89
+2024-05-14T17:30:00-CME-001,1044.7,16.6,76.9,σ_fit (Single Fit),4.64

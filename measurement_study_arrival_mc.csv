@@ -1,0 +1,3 @@
+CME Category,Mean Speed μ (km/s),Speed Std Dev σ (km/s),Median Travel Time (hr),10th Percentile (hr),90th Percentile (hr),Middle 80% Window Width (hr)
+Fast CME (2024-05-14),1044.7,16.5,36.08,35.36,36.84,1.48
+Slow CME (2024-05-04),253.3,8.6,148.73,142.39,155.44,13.05
